@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+
+%{ if idle_minutes > 0 ~}
+cat > /usr/local/bin/devbox-idle-shutdown <<'SCRIPT'
+${idle_script}
+SCRIPT
+chmod 755 /usr/local/bin/devbox-idle-shutdown
+
+cat > /etc/systemd/system/devbox-idle.service <<'UNIT'
+[Unit]
+Description=Stop the devbox when idle
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/devbox-idle-shutdown ${idle_minutes}
+UNIT
+
+cat > /etc/systemd/system/devbox-idle.timer <<'UNIT'
+[Unit]
+Description=Check for idleness every 5 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now devbox-idle.timer
+%{ endif ~}
